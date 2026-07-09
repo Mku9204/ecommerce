@@ -20,6 +20,18 @@ function parseProductId(id: string): number | undefined {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+async function getProductOrNotFound(productId: number) {
+  try {
+    return await getProductById(productId);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      notFound();
+    }
+
+    throw error;
+  }
+}
+
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const productId = parseProductId((await params).id);
 
@@ -54,7 +66,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 }
 
-export default async function ProductPage({ params, searchParams }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: Readonly<ProductPageProps>) {
   const productId = parseProductId((await params).id);
   const returnHref = sanitizeReturnPath((await searchParams).from);
 
@@ -62,30 +74,22 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     notFound();
   }
 
-  try {
-    const product = await getProductById(productId);
+  const product = await getProductOrNotFound(productId);
 
-    return (
-      <main>
-        <Container>
-          <div className="py-8 sm:py-10">
-            <Link
-              className="mb-4 inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-700 shadow-sm transition hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
-              href={returnHref}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to products
-            </Link>
-            <ProductDetail product={product} />
-          </div>
-        </Container>
-      </main>
-    );
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      notFound();
-    }
-
-    throw error;
-  }
+  return (
+    <main>
+      <Container>
+        <div className="py-8 sm:py-10">
+          <Link
+            className="mb-4 inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-700 shadow-sm transition hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+            href={returnHref}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to products
+          </Link>
+          <ProductDetail product={product} />
+        </div>
+      </Container>
+    </main>
+  );
 }

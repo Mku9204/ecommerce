@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage({ searchParams }: HomePageProps) {
+export default async function HomePage({ searchParams }: Readonly<HomePageProps>) {
   const filters = parseQueryParams(await searchParams);
   const [categories, productResponse] = await Promise.all([
     getCategories(),
@@ -36,6 +36,49 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const pagination = getPaginationState(filters.page, filteredProducts.length, PAGE_SIZE);
   const products = paginateItems(filteredProducts, pagination.currentPage, PAGE_SIZE);
   const listingHref = createListingHref({ ...filters, page: pagination.currentPage });
+  const emptyStateMessage = filters.priceRangeError
+    ? "Adjust the price range so the minimum is less than or equal to the maximum."
+    : "Try clearing a filter or widening the price range to see more products.";
+
+  if (products.length === 0) {
+    return (
+      <main>
+        <Container>
+          <section className="py-8 sm:py-10">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-normal text-brand-700">
+                  {STORE_NAME}
+                </p>
+                <h1 className="mt-2 text-3xl font-bold tracking-normal text-ink sm:text-4xl">
+                  Shop products
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                  Filter by category, brand, and price. Your selections stay in the URL for
+                  refreshes, sharing, and browser navigation.
+                </p>
+              </div>
+              <p className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm">
+                {filteredProducts.length} results
+              </p>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+              <ProductFilters
+                brands={brands}
+                categories={categories}
+                filters={filters}
+                resultCount={filteredProducts.length}
+              />
+              <div>
+                <EmptyState message={emptyStateMessage} />
+              </div>
+            </div>
+          </section>
+        </Container>
+      </main>
+    );
+  }
 
   return (
     <main>
@@ -67,20 +110,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               resultCount={filteredProducts.length}
             />
             <div>
-              {products.length > 0 ? (
-                <>
-                  <ProductGrid listingHref={listingHref} products={products} />
-                  <Pagination pagination={pagination} />
-                </>
-              ) : (
-                <EmptyState
-                  message={
-                    filters.priceRangeError
-                      ? "Adjust the price range so the minimum is less than or equal to the maximum."
-                      : "Try clearing a filter or widening the price range to see more products."
-                  }
-                />
-              )}
+              <ProductGrid listingHref={listingHref} products={products} />
+              <Pagination pagination={pagination} />
             </div>
           </div>
         </section>
